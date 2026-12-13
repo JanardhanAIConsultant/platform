@@ -1,4 +1,4 @@
-"""Daily PR digest. Prints the report; sends it only with --send."""
+"""Daily PR digest of the week. Prints the report; sends it only with --send."""
 
 import json
 import os
@@ -6,19 +6,31 @@ import smtplib
 import ssl
 import sys
 import urllib.request
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from email.message import EmailMessage
+from html import escape
 from typing import Any
 
 API = "https://api.github.com"
+IST = timezone(timedelta(hours=5, minutes=30))
+STATUSES = ("open", "merged", "closed")
+MARKED = ["🟡 Open", "🟢 Merged", "🔴 Closed"]
+COLUMNS = ["Open", "Merged", "Closed", "Total"]
+Period = tuple[datetime, datetime]
 
 
-def window(now: datetime) -> tuple[datetime, datetime]:
-    """The 24h ending at the latest 04:30 UTC, so late runs neither repeat nor skip PRs."""
-    until = now.replace(hour=4, minute=30, second=0, microsecond=0)
-    if until > now:
-        until -= timedelta(days=1)
-    return until - timedelta(days=1), until
+def window(now: datetime, manual: bool = False) -> tuple[datetime, datetime]:
+    """This week, Monday to Sunday in IST, up to now.
+
+    The scheduled Monday run reports the whole previous week instead, so that PRs closed
+    after Sunday's run are not lost.
+    """
+    local = now.astimezone(IST)
+    monday = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    monday -= timedelta(days=local.weekday())
+    if local.weekday() == 0 and not manual:
+        return monday - timedelta(days=7), monday
+    return monday, now
 
 
 def when(value: str) -> datetime:
@@ -31,23 +43,89 @@ def select(prs: list[dict], since: datetime, until: datetime) -> tuple[list, lis
     return opened, closed
 
 
-def render(opened: list[dict], closed: list[dict], now: datetime) -> str:
+def status(p: dict) -> str:
+    return "merged" if p["merged_at"] else p["state"]
+
+
+def tally(prs: list[dict]) -> list[int]:
+    """Open, merged, closed without merge, total."""
+    return [sum(status(p) == name for p in prs) for name in STATUSES] + [len(prs)]
+
+
+def describe(period: Period) -> str:
+    since, until = (t.astimezone(IST).strftime("%a %d %b %H:%M") for t in period)
+    return f"{since} to {until} IST"
+
+
+def age(p: dict, now: datetime) -> str:
+    return f"{(now - when(p['created_at'])).days}d"
+
+
+def render(opened: list[dict], closed: list[dict], now: datetime, period: Period) -> str:
+    """Plain-text report, for mail clients without HTML and for the console."""
+    head = f"Time window: {describe(period)} (closed PRs; open PRs as of now)\n"
     if not opened and not closed:
-        return "No PR activity today\n"
-    lines = []
+        return f"No PR activity in this period\n{head}"
+    total = tally(opened + closed)
+    summary = " | ".join(f"{label}: {n}" for label, n in zip(COLUMNS, total, strict=True))
+    lines = [head + summary, ""]
     for title, prs in (("Open", opened), ("Merged or closed", closed)):
         if not prs:
             continue
         lines.append(f"{title} ({len(prs)})")
         for p in prs:
-            state = "merged" if p["merged_at"] else p["state"]
             lines.append(
                 f"- [{p['repo']}] #{p['number']} {p['title']}\n  {p['html_url']}\n"
-                f"  {p['user']['login']} | {state} | review: {p['review']} | "
-                f"CI: {p['ci']} | {(now - when(p['created_at'])).days}d old"
+                f"  {p['user']['login']} | {status(p)} | review: {p['review']} | "
+                f"CI: {p['ci']} | {age(p, now)} old"
             )
         lines.append("")
     return "\n".join(lines)
+
+
+def table(head: list[str], rows: list[list[str]]) -> str:
+    """An HTML table with inline styles, which mail clients keep. Cells must be escaped."""
+    box = "border:1px solid #d0d7de;padding:6px 10px;text-align:left"
+    top = "".join(f'<th style="{box};background:#f6f8fa">{h}</th>' for h in head)
+    body = "".join(
+        "<tr>" + "".join(f'<td style="{box}">{cell}</td>' for cell in row) + "</tr>" for row in rows
+    )
+    return f'<table style="border-collapse:collapse;font-size:13px"><tr>{top}</tr>{body}</table>'
+
+
+def render_html(opened: list[dict], closed: list[dict], now: datetime, period: Period) -> str:
+    """Summary counts per repository, then one row per PR: open first."""
+    page = [
+        '<div style="font-family:Segoe UI,Arial,sans-serif;color:#1f2328">',
+        "<h2>📬 Cohort PR digest</h2>",
+        f"<p>🕒 <b>Time window:</b> {describe(period)} (closed PRs; open PRs as of now)</p>",
+    ]
+    prs = sorted(opened + closed, key=lambda p: (p["state"] != "open", p["repo"], p["number"]))
+    if not prs:
+        return "".join(page) + "<p><b>No PR activity in this period</b></p></div>"
+    short = {p["repo"]: escape(p["repo"].split("/")[-1]) for p in prs}
+    rows = [
+        [short[repo], *map(str, tally([p for p in prs if p["repo"] == repo]))]
+        for repo in sorted(short)
+    ]
+    rows.append([f"<b>{cell}</b>" for cell in ["Total", *map(str, tally(prs))]])
+    page += ["<h3>📊 Summary</h3>", table(["Repository", *MARKED, "Total"], rows)]
+    details = [
+        [
+            MARKED[STATUSES.index(status(p))],
+            short[p["repo"]],
+            f'<a href="{escape(p["html_url"])}">#{p["number"]}</a>',
+            escape(p["title"]),
+            escape(p["user"]["login"]),
+            p["review"],
+            p["ci"],
+            age(p, now),
+        ]
+        for p in prs
+    ]
+    head = ["Status", "Repository", "PR", "Title", "Author", "Review", "CI", "Age"]
+    page += ["<h3>📋 Details</h3>", table(head, details), "</div>"]
+    return "".join(page)
 
 
 def get(path: str) -> Any:
@@ -92,19 +170,22 @@ def recent_prs(repo: str, since: datetime) -> list[dict]:
     return found
 
 
-def collect(repos: list[str], now: datetime) -> str:
-    since, until = window(now)
+def collect(repos: list[str], now: datetime, manual: bool = False) -> tuple[list, list, Period]:
+    since, until = window(now, manual)
     opened, closed = [], []
     for repo in repos:
         new_open, new_closed = select(recent_prs(repo, since), since, until)
         for p in new_open + new_closed:
             p["repo"] = repo
-            p["review"] = review_status(get(f"/repos/{repo}/pulls/{p['number']}/reviews"))
+            if p["merged_at"]:  # merging is taken as the review
+                p["review"] = "reviewed"
+            else:
+                p["review"] = review_status(get(f"/repos/{repo}/pulls/{p['number']}/reviews"))
             checks = get(f"/repos/{repo}/commits/{p['head']['sha']}/check-runs?per_page=100")
             p["ci"] = ci_status(checks["check_runs"])
         opened += new_open
         closed += new_closed
-    return render(opened, closed, now)
+    return opened, closed, (since, until)
 
 
 def for_log(report: str) -> str:
@@ -115,12 +196,14 @@ def for_log(report: str) -> str:
     return f"Report built: {count} PR(s). Contents are not logged."
 
 
-def send(body: str, env: dict[str, str]) -> None:
+def send(body: str, env: dict[str, str], page: str = "") -> None:
     message = EmailMessage()
     message["Subject"] = f"Cohort PR digest {datetime.now(UTC):%Y-%m-%d}"
     message["From"] = env["SMTP_FROM"]
     message["To"] = env["PR_REPORT_TO"]
     message.set_content(body)
+    if page:
+        message.add_alternative(page, subtype="html")
     with smtplib.SMTP(env["SMTP_HOST"], int(env.get("SMTP_PORT") or 587), timeout=30) as smtp:
         smtp.starttls(context=ssl.create_default_context())
         smtp.login(env["SMTP_USER"], env["SMTP_PASSWORD"])
@@ -128,11 +211,14 @@ def send(body: str, env: dict[str, str]) -> None:
 
 
 if __name__ == "__main__":
-    report = collect(os.environ["PR_REPOS"].split(), datetime.now(UTC))
+    manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+    now = datetime.now(UTC)
+    opened, closed, period = collect(os.environ["PR_REPOS"].split(), now, manual)
+    report = render(opened, closed, now, period)
     print(for_log(report))
     if "--send" in sys.argv:
         try:
-            send(report, dict(os.environ))
+            send(report, dict(os.environ), render_html(opened, closed, now, period))
         except (OSError, smtplib.SMTPException, KeyError) as error:
             # Type only: SMTP messages can echo addresses or credentials.
             sys.exit(f"Delivery failed: {type(error).__name__}")
