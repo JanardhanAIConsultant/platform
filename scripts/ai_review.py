@@ -96,6 +96,7 @@ def main() -> None:
     )
     request: dict[str, Any] = {
         "model": model,
+        "temperature": 0.0,
         "messages": [
             {"role": "system", "content": INSTRUCTIONS},
             {"role": "user", "content": prompt},

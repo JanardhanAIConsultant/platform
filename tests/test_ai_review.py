@@ -1,3 +1,4 @@
+import ai_review
 from ai_review import INSTRUCTIONS, build_prompt, comment_body
 
 
@@ -48,3 +49,24 @@ def test_instructions_cover_every_section():
         "Recommendation",
     ):
         assert f"## {section}" in INSTRUCTIONS
+
+
+def test_main_sends_temperature_zero_and_posts_comment(monkeypatch, tmp_path):
+    sent = {}
+
+    def fake_call(url, token, payload=None):
+        if url == ai_review.GROQ:
+            sent["groq"] = payload
+            return {"choices": [{"message": {"content": "review"}, "finish_reason": "stop"}]}
+        if url.endswith("/comments"):
+            sent["comment"] = payload["body"]
+            return {}
+        return [changed("a.py")] if "/files?" in url else {"title": "T", "body": "B"}
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(ai_review, "call", fake_call)
+    for name in ("REPO", "PR_NUMBER", "GH_TOKEN", "GROQ_API_KEY"):
+        monkeypatch.setenv(name, "1")
+    ai_review.main()
+    assert sent["groq"]["temperature"] == 0.0
+    assert sent["comment"].startswith("review")
