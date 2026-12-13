@@ -10,6 +10,27 @@ Canonical shared source for client1, client2 and client3.
     from cohort_platform import Settings, create_app
     app = create_app(Settings(), respond=my_step, routers=[my_router])
 
+## How the application works
+
+![Animated diagram of a request going from the screen to the API, workflow and database, and back](docs/application-flow.svg)
+
+1. **Screen:** you enter an access token and a message, then press **Run**.
+2. **API:** `POST /api/run` checks the token. A wrong or missing one gets `401`, and a message
+   that is empty or over 4000 characters is rejected.
+3. **Workflow:** one LangGraph step produces the reply, from the model or from the client's own
+   `respond` function.
+4. **Database:** the message and reply are saved under the token's name, so each name sees only
+   its own history.
+5. **Reply:** the answer comes back and appears on the screen.
+
+| Route | Token | Returns |
+|---|---|---|
+| `POST /api/run` | required | the new reply and its id |
+| `GET /api/runs` | required | your last 50 replies |
+| `GET /health` | not needed | `{"status": "ok"}` |
+
+Routes a client adds through `routers=` also require a token.
+
 ## Run locally
     uv sync --all-packages
     COHORT_API_TOKENS='{"dev-token":"dev"}' uv run uvicorn cohort_api.main:create_app --factory
