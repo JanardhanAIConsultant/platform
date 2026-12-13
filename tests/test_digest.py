@@ -1,8 +1,9 @@
+import re
 import smtplib
 import ssl
 from datetime import UTC, datetime
 
-from pr_digest import for_log, render, select, send, window
+from pr_digest import for_log, render, render_html, select, send, window
 
 NOW = datetime(2026, 1, 2, 9, 0, tzinfo=UTC)
 
@@ -48,12 +49,13 @@ def test_select_open_and_recently_closed_only():
 
 
 def test_empty_report():
-    assert "No PR activity today" in render([], [], NOW)
+    assert "No PR activity today" in render([], [], NOW, window(NOW))
 
 
 def test_render_fields():
     item = pr(1, "open") | {"repo": "o/r", "review": "approved", "ci": "success"}
-    text = render([item], [], NOW)
+    item["merged_at"] = None
+    text = render([item], [], NOW, window(NOW))
     for part in ("o/r", "T1", "https://x/1", "dev", "open", "approved", "success", "3d"):
         assert part in text
 
@@ -94,3 +96,63 @@ def test_smtp_certificate_is_verified(monkeypatch):
     send("body", env | {"SMTP_PASSWORD": "p"})
     assert seen["context"].verify_mode == ssl.CERT_REQUIRED
     assert seen["context"].check_hostname
+
+
+def item(number, state, merged_at=None, repo="o/r", title=None):
+    found = pr(number, state, merged_at=merged_at)
+    found["title"] = title or found["title"]
+    return found | {"repo": repo, "review": "pending", "ci": "success"}
+
+
+def test_summary_counts_prs_by_status():
+    opened = [item(1, "open")]
+    closed = [item(2, "closed", merged_at="2026-01-01T10:00:00Z"), item(3, "closed", repo="o/s")]
+    text = render(opened, closed, NOW, window(NOW))
+    assert "Open: 1 | Merged: 1 | Closed: 1 | Total: 3" in text
+    assert "01 Jan 10:00 to 02 Jan 10:00 IST" in text
+    page = render_html(opened, closed, NOW, window(NOW))
+    cells = page.replace("</td>", "|").replace("</th>", "|")
+    cells = re.sub(r"<[^>]+>", "", cells)
+    assert "r|1|1|0|2|" in cells
+    assert "s|0|0|1|1|" in cells
+    assert "Total|1|1|1|3|" in cells
+    assert 'href="https://x/2"' in page
+
+
+def test_html_escapes_pr_titles():
+    page = render_html([item(1, "open", title="<img src=x>")], [], NOW, window(NOW))
+    assert "<img" not in page
+    assert "&lt;img src=x&gt;" in page
+
+
+def test_html_for_an_empty_report():
+    assert "No PR activity today" in render_html([], [], NOW, window(NOW))
+
+
+def test_email_carries_text_and_html(monkeypatch):
+    sent = []
+
+    class FakeSMTP:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def starttls(self, context=None):
+            pass
+
+        def login(self, *args):
+            pass
+
+        def send_message(self, message):
+            sent.append(message)
+
+    monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
+    env = dict.fromkeys(["SMTP_FROM", "PR_REPORT_TO", "SMTP_HOST", "SMTP_USER"], "a@b.c")
+    send("plain", env | {"SMTP_PASSWORD": "p"}, "<p>rich</p>")
+    types = [part.get_content_type() for part in sent[0].iter_parts()]
+    assert types == ["text/plain", "text/html"]
