@@ -28,6 +28,12 @@ def test_window_is_anchored_to_schedule():
     assert window(datetime(2026, 1, 2, 4, 0, tzinfo=UTC))[1] == since
 
 
+def test_manual_run_covers_the_24h_up_to_now():
+    since, until = window(NOW, manual=True)
+    assert until == NOW
+    assert since == datetime(2026, 1, 1, 9, 0, tzinfo=UTC)
+
+
 def test_select_open_and_recently_closed_only():
     since, until = window(NOW)
     prs = [

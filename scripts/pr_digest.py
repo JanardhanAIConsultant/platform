@@ -13,8 +13,13 @@ from typing import Any
 API = "https://api.github.com"
 
 
-def window(now: datetime) -> tuple[datetime, datetime]:
-    """The 24h ending at the latest 04:30 UTC, so late runs neither repeat nor skip PRs."""
+def window(now: datetime, manual: bool = False) -> tuple[datetime, datetime]:
+    """The 24h ending at the latest 04:30 UTC, so late runs neither repeat nor skip PRs.
+
+    A manual run covers the 24h up to now instead.
+    """
+    if manual:
+        return now - timedelta(days=1), now
     until = now.replace(hour=4, minute=30, second=0, microsecond=0)
     if until > now:
         until -= timedelta(days=1)
@@ -92,8 +97,8 @@ def recent_prs(repo: str, since: datetime) -> list[dict]:
     return found
 
 
-def collect(repos: list[str], now: datetime) -> str:
-    since, until = window(now)
+def collect(repos: list[str], now: datetime, manual: bool = False) -> str:
+    since, until = window(now, manual)
     opened, closed = [], []
     for repo in repos:
         new_open, new_closed = select(recent_prs(repo, since), since, until)
@@ -128,7 +133,8 @@ def send(body: str, env: dict[str, str]) -> None:
 
 
 if __name__ == "__main__":
-    report = collect(os.environ["PR_REPOS"].split(), datetime.now(UTC))
+    manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+    report = collect(os.environ["PR_REPOS"].split(), datetime.now(UTC), manual)
     print(for_log(report))
     if "--send" in sys.argv:
         try:
