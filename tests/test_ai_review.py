@@ -70,3 +70,17 @@ def test_main_sends_temperature_zero_and_posts_comment(monkeypatch, tmp_path):
     ai_review.main()
     assert sent["groq"]["temperature"] == 0.0
     assert sent["comment"].startswith("review")
+
+
+def test_incomplete_review_cannot_stand_as_merge():
+    for kwargs in ({"skipped": ["uv.lock"]}, {"skipped": [], "cut_off": True}):
+        body = comment_body("## Verdict\n**MERGE**", model="m", **kwargs)
+        assert body.startswith("> **NEEDS REVIEW**")
+    assert comment_body("## Verdict\n**MERGE**", [], "m").startswith("## Verdict")
+    blocked = comment_body("## Verdict\n**DO NOT MERGE**", ["uv.lock"], "m")
+    assert "does not lift a DO NOT MERGE" in blocked
+
+
+def test_model_is_told_which_files_it_did_not_see():
+    prompt, _ = build_prompt("T", "B", "", [changed("uv.lock")], 1000)
+    assert "Not shown to you: uv.lock" in prompt
