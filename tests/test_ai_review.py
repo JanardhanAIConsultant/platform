@@ -39,16 +39,19 @@ def test_comment_lists_omissions_and_blocks_mentions():
 
 
 def test_instructions_cover_every_section():
-    for section in (
-        "Summary",
-        "Changes by file",
-        "Findings",
-        "Security",
-        "Tests",
-        "Dependencies and compatibility",
-        "Before merging",
+    for heading in (
+        "⚖️ Verdict",
+        "📝 Summary",
+        "📂 Changes by file",
+        "🔍 Findings",
+        "🔒 Security",
+        "🧪 Tests",
+        "📦 Dependencies and compatibility",
+        "✅ Before merging",
     ):
-        assert f"## {section}" in INSTRUCTIONS
+        assert f"## {heading}" in INSTRUCTIONS
+    for level in ("🚨 Critical", "⚠️ Important", "💡 Minor"):
+        assert f"- {level}:" in INSTRUCTIONS
 
 
 def test_main_sends_temperature_zero_and_posts_comment(monkeypatch, tmp_path):
