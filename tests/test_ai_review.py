@@ -1,4 +1,5 @@
 import ai_review
+import pytest
 from ai_review import INSTRUCTIONS, build_prompt, comment_body
 
 
@@ -92,3 +93,26 @@ def test_model_is_told_which_files_it_did_not_see():
 def test_each_verdict_has_a_colour():
     for label in ("🔴 **DO NOT MERGE**", "🟡 **NEEDS REVIEW**", "🟢 **Ready To MERGE**"):
         assert label in INSTRUCTIONS
+
+
+def review_with(verdict, critical="No issues found", important="No issues found"):
+    return (
+        f"## ⚖️ Verdict\n{verdict}\n## 🔍 Findings\n### 🚨 Critical\n{critical}\n"
+        f"### ⚠️ Important\n{important}\n### 💡 Minor\nRename x\n## 🔒 Security\nok\n"
+    )
+
+
+@pytest.mark.parametrize("verdict", ["🟡 **NEEDS REVIEW**", "🟢 **Ready To MERGE**"])
+@pytest.mark.parametrize("level", ["critical", "important"])
+def test_blocking_findings_force_do_not_merge(verdict, level):
+    body = comment_body(review_with(verdict, **{level: "- leaks the token"}), [], "m")
+    assert "🔴 **DO NOT MERGE**" in body
+    assert verdict not in body
+
+
+@pytest.mark.parametrize(
+    "empty", ["No issues found", "- None.", "*None identified*", "No critical issues found.", ""]
+)
+def test_empty_findings_leave_verdict_alone(empty):
+    body = comment_body(review_with("🟢 **Ready To MERGE**", empty, empty), [], "m")
+    assert "🟢 **Ready To MERGE**" in body and "DO NOT MERGE" not in body

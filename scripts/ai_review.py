@@ -69,7 +69,23 @@ def build_prompt(
     return f"Title: {title}\n{context}{unseen}\n\nDiff:{diffs}", skipped
 
 
+def enforce_verdict(review: str) -> str:
+    """Listed Critical or Important findings block the merge, whatever verdict the model chose."""
+    for level in ("Critical", "Important"):
+        section = re.search(rf"^###[^\n]*{level}[^\n]*\n(.*?)(?=^##|\Z)", review, re.M | re.S)
+        found = section.group(1).strip() if section else ""
+        if found and not re.match(r"[\W_]*(none\b|n/a\b|no (\w+ )?(issues|findings))", found, re.I):
+            return re.sub(
+                r"(🟢|🟡) \*\*(Ready To MERGE|NEEDS REVIEW)\*\*",
+                "🔴 **DO NOT MERGE** (set by script: blocking findings are listed)",
+                review,
+                count=1,
+            )
+    return review
+
+
 def comment_body(review: str, skipped: list[str], model: str, cut_off: bool = False) -> str:
+    review = enforce_verdict(review)
     if skipped or cut_off:  # enforced here so the model cannot approve what it did not see
         review = (
             "> 🟡 **NEEDS REVIEW**: this review is incomplete, so do not merge on it alone. "
