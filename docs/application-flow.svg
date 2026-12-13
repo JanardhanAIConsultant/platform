@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="How a request flows through the Cohort application">
+<rect width="960" height="330" rx="12" fill="#ffffff"/>
+<text x="18" y="36" font-size="18" font-weight="600" fill="#2563eb">Application flow: what happens when you press Run</text>
+<rect x="18" y="70" width="195" height="76" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="2"><animate attributeName="fill" dur="8s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.18" values="#fef08a;#f8fafc"/></rect>
+<text x="115.5" y="95" font-size="15" font-weight="600" text-anchor="middle" fill="#0f172a">1. Browser UI</text>
+<text x="115.5" y="117" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">token + message</text>
+<text x="115.5" y="135" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">@cohort/ui</text>
+<path d="M213 108.0H253" fill="none" stroke="#2563eb" stroke-width="3" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="22" to="0" dur="1s" repeatCount="indefinite"/></path>
+<path d="M251 101.0L261 108.0L251 115.0Z" fill="#2563eb"/>
+<circle r="7" fill="#2563eb" opacity="0"><animateMotion dur="8s" repeatCount="indefinite" path="M213 108.0H261" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.11;0.18;1"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.11;0.18" values="0;1;0"/></circle>
+<rect x="261" y="70" width="195" height="76" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="2"><animate attributeName="fill" dur="8s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.18;0.36" values="#f8fafc;#fef08a;#f8fafc"/></rect>
+<text x="358.5" y="95" font-size="15" font-weight="600" text-anchor="middle" fill="#0f172a">2. Platform API</text>
+<text x="358.5" y="117" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">POST /api/run</text>
+<text x="358.5" y="135" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">checks the token</text>
+<path d="M456 108.0H496" fill="none" stroke="#2563eb" stroke-width="3" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="22" to="0" dur="1s" repeatCount="indefinite"/></path>
+<path d="M494 101.0L504 108.0L494 115.0Z" fill="#2563eb"/>
+<circle r="7" fill="#2563eb" opacity="0"><animateMotion dur="8s" repeatCount="indefinite" path="M456 108.0H504" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.29;0.36;1"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.29;0.36" values="0;1;0"/></circle>
+<rect x="504" y="70" width="195" height="76" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="2"><animate attributeName="fill" dur="8s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.36;0.54" values="#f8fafc;#fef08a;#f8fafc"/></rect>
+<text x="601.5" y="95" font-size="15" font-weight="600" text-anchor="middle" fill="#0f172a">3. Workflow</text>
+<text x="601.5" y="117" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">LangGraph step</text>
+<text x="601.5" y="135" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">model reply, or echo</text>
+<path d="M699 108.0H739" fill="none" stroke="#2563eb" stroke-width="3" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="22" to="0" dur="1s" repeatCount="indefinite"/></path>
+<path d="M737 101.0L747 108.0L737 115.0Z" fill="#2563eb"/>
+<circle r="7" fill="#2563eb" opacity="0"><animateMotion dur="8s" repeatCount="indefinite" path="M699 108.0H747" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.47;0.54;1"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.47;0.54" values="0;1;0"/></circle>
+<rect x="747" y="70" width="195" height="76" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="2"><animate attributeName="fill" dur="8s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.54;0.72" values="#f8fafc;#fef08a;#f8fafc"/></rect>
+<text x="844.5" y="95" font-size="15" font-weight="600" text-anchor="middle" fill="#0f172a">4. Database</text>
+<text x="844.5" y="117" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">saves the run</text>
+<text x="844.5" y="135" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">under the token's name</text>
+<path d="M844.5 146V278H115.5V154" fill="none" stroke="#059669" stroke-width="3" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="22" to="0" dur="1s" repeatCount="indefinite"/></path>
+<path d="M108.5 156L115.5 146L122.5 156Z" fill="#059669"/>
+<circle r="7" fill="#059669" opacity="0"><animateMotion dur="8s" repeatCount="indefinite" path="M844.5 146V278H115.5V146" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.72;0.98;1"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.72;0.98" values="0;1;0"/></circle>
+<text x="600.0" y="304" font-size="14" font-weight="600" text-anchor="middle" fill="#059669">5. Reply { id, output } is shown on the screen</text>
+<path d="M358.5 146V204" fill="none" stroke="#dc2626" stroke-width="3" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="22" to="0" dur="1s" repeatCount="indefinite"/></path>
+<path d="M351.5 204L358.5 214L365.5 204Z" fill="#dc2626"/>
+<rect x="268.5" y="216" width="180" height="40" rx="8" fill="#fef2f2" stroke="#dc2626"/>
+<text x="358.5" y="241" font-size="14" font-weight="600" text-anchor="middle" fill="#dc2626">Wrong token: 401</text>
+</svg>
