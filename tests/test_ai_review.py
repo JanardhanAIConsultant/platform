@@ -46,7 +46,7 @@ def test_instructions_cover_every_section():
         "Security",
         "Tests",
         "Dependencies and compatibility",
-        "Recommendation",
+        "Before merging",
     ):
         assert f"## {section}" in INSTRUCTIONS
 
