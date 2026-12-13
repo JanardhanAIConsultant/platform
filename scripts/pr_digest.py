@@ -1,4 +1,4 @@
-"""Daily PR digest. Prints the report; sends it only with --send."""
+"""Daily PR digest of the week. Prints the report; sends it only with --send."""
 
 import json
 import os
@@ -20,16 +20,17 @@ Period = tuple[datetime, datetime]
 
 
 def window(now: datetime, manual: bool = False) -> tuple[datetime, datetime]:
-    """The 24h ending at the latest 04:30 UTC, so late runs neither repeat nor skip PRs.
+    """This week, Monday to Sunday in IST, up to now.
 
-    A manual run covers the 24h up to now instead.
+    The scheduled Monday run reports the whole previous week instead, so that PRs closed
+    after Sunday's run are not lost.
     """
-    if manual:
-        return now - timedelta(days=1), now
-    until = now.replace(hour=4, minute=30, second=0, microsecond=0)
-    if until > now:
-        until -= timedelta(days=1)
-    return until - timedelta(days=1), until
+    local = now.astimezone(IST)
+    monday = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    monday -= timedelta(days=local.weekday())
+    if local.weekday() == 0 and not manual:
+        return monday - timedelta(days=7), monday
+    return monday, now
 
 
 def when(value: str) -> datetime:
@@ -64,7 +65,7 @@ def render(opened: list[dict], closed: list[dict], now: datetime, period: Period
     """Plain-text report, for mail clients without HTML and for the console."""
     head = f"Closed PRs from {describe(period)}; open PRs as of now.\n"
     if not opened and not closed:
-        return f"No PR activity today\n{head}"
+        return f"No PR activity in this period\n{head}"
     total = tally(opened + closed)
     summary = " | ".join(f"{label}: {n}" for label, n in zip(COLUMNS, total, strict=True))
     lines = [head + summary, ""]
@@ -101,7 +102,7 @@ def render_html(opened: list[dict], closed: list[dict], now: datetime, period: P
     ]
     prs = sorted(opened + closed, key=lambda p: (p["state"] != "open", p["repo"], p["number"]))
     if not prs:
-        return "".join(page) + "<p><b>No PR activity today</b></p></div>"
+        return "".join(page) + "<p><b>No PR activity in this period</b></p></div>"
     short = {p["repo"]: escape(p["repo"].split("/")[-1]) for p in prs}
     rows = [
         [short[repo], *map(str, tally([p for p in prs if p["repo"] == repo]))]

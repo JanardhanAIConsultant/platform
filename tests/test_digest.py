@@ -4,7 +4,7 @@ import ssl
 from datetime import UTC, datetime
 
 import pr_digest
-from pr_digest import for_log, render, render_html, select, send, window
+from pr_digest import IST, for_log, render, render_html, select, send, window
 
 NOW = datetime(2026, 1, 2, 9, 0, tzinfo=UTC)
 
@@ -22,18 +22,23 @@ def pr(number, state, closed_at=None, merged_at=None):
     }
 
 
-def test_window_is_anchored_to_schedule():
-    # A late run still covers exactly the 24h ending at 04:30 UTC.
-    since, until = window(NOW)
-    assert until == datetime(2026, 1, 2, 4, 30, tzinfo=UTC)
-    assert since == datetime(2026, 1, 1, 4, 30, tzinfo=UTC)
-    assert window(datetime(2026, 1, 2, 4, 0, tzinfo=UTC))[1] == since
+def ist(month, day, hour=0, minute=0, year=2026):
+    return datetime(year, month, day, hour, minute, tzinfo=IST)
 
 
-def test_manual_run_covers_the_24h_up_to_now():
-    since, until = window(NOW, manual=True)
-    assert until == NOW
-    assert since == datetime(2026, 1, 1, 9, 0, tzinfo=UTC)
+def test_scheduled_run_covers_the_week_from_monday():
+    assert window(NOW) == (ist(12, 29, year=2025), NOW)
+    sunday = ist(1, 4, 10)
+    assert window(sunday) == (ist(12, 29, year=2025), sunday)
+
+
+def test_scheduled_monday_run_covers_the_whole_previous_week():
+    assert window(ist(1, 5, 10)) == (ist(12, 29, year=2025), ist(1, 5))
+
+
+def test_manual_run_covers_this_week_even_on_monday():
+    monday = ist(1, 5, 10)
+    assert window(monday, manual=True) == (ist(1, 5), monday)
 
 
 def test_select_open_and_recently_closed_only():
@@ -46,11 +51,11 @@ def test_select_open_and_recently_closed_only():
     ]
     opened, closed = select(prs, since, until)
     assert [p["number"] for p in opened] == [1]
-    assert [p["number"] for p in closed] == [2]
+    assert [p["number"] for p in closed] == [2, 4]
 
 
 def test_empty_report():
-    assert "No PR activity today" in render([], [], NOW, window(NOW))
+    assert "No PR activity in this period" in render([], [], NOW, window(NOW))
 
 
 def test_render_fields():
@@ -110,7 +115,7 @@ def test_summary_counts_prs_by_status():
     closed = [item(2, "closed", merged_at="2026-01-01T10:00:00Z"), item(3, "closed", repo="o/s")]
     text = render(opened, closed, NOW, window(NOW))
     assert "Open: 1 | Merged: 1 | Closed: 1 | Total: 3" in text
-    assert "01 Jan 10:00 to 02 Jan 10:00 IST" in text
+    assert "29 Dec 00:00 to 02 Jan 14:30 IST" in text
     page = render_html(opened, closed, NOW, window(NOW))
     cells = page.replace("</td>", "|").replace("</th>", "|")
     cells = re.sub(r"<[^>]+>", "", cells)
@@ -127,7 +132,7 @@ def test_html_escapes_pr_titles():
 
 
 def test_html_for_an_empty_report():
-    assert "No PR activity today" in render_html([], [], NOW, window(NOW))
+    assert "No PR activity in this period" in render_html([], [], NOW, window(NOW))
 
 
 def test_email_carries_text_and_html(monkeypatch):

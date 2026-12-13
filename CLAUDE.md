@@ -29,7 +29,7 @@ No migrations yet (tables are created at startup): add Alembic before changing t
 ## Daily PR digest
 `scripts/pr_digest.py` covers all four repos. The recipient is the `PR_REPORT_TO` secret. It
 sends only when the `DIGEST_SEND` variable is `true`. Never print report contents in Actions logs.
-The scheduled run covers the 24h to 10:00 AM IST; a manual run covers the 24h up to now.
+Reports cover the week, Monday to Sunday IST, up to the run; the scheduled Monday run covers the previous week.
 
 ## Checks
     uv sync --all-packages
