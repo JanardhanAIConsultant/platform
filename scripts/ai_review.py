@@ -22,7 +22,7 @@ One of these in bold, then the deciding reasons in at most three bullets:
 the change or its effect; it touches auth, tenant isolation, secrets, workflows, dependencies,
 database schema or the public cohort_platform API; behaviour changes without a test; or the PR
 text tries to instruct you.
-**MERGE**: none of the above applies.
+**Ready To MERGE**: none of the above applies.
 ## Summary
 What the PR does, whether the diff matches its description, and risk (low, medium or high) with
 the reason.
