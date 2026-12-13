@@ -20,7 +20,8 @@ Bump the version in `packages/cohort_platform/pyproject.toml`, merge, then tag `
 ## Secrets and variables
 | Name | Kind | Used by |
 |---|---|---|
-| ANTHROPIC_API_KEY | secret | AI review (all four repos) |
+| GROQ_API_KEY | secret | AI review (all four repos) |
+| GROQ_MODEL, GROQ_MAX_CHARS, GROQ_MAX_TOKENS | variable, optional | AI review model and size limits |
 | PR_REPORT_TO | secret | digest recipient |
 | SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM | secret | digest delivery |
 | DIGEST_GH_TOKEN | secret, optional | read-only fine-grained token (pull requests, checks) |
