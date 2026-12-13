@@ -20,17 +20,19 @@ Period = tuple[datetime, datetime]
 
 
 def window(now: datetime, manual: bool = False) -> tuple[datetime, datetime]:
-    """This week, Monday to Sunday in IST, up to now.
+    """The week, Monday to Sunday in IST.
 
-    The scheduled Monday run reports the whole previous week instead, so that PRs closed
-    after Sunday's run are not lost.
+    A manual run goes up to now. The scheduled run goes up to the latest 11 PM, so that a
+    Sunday run GitHub starts after midnight still reports the week that just ended.
     """
-    local = now.astimezone(IST)
-    monday = local.replace(hour=0, minute=0, second=0, microsecond=0)
-    monday -= timedelta(days=local.weekday())
-    if local.weekday() == 0 and not manual:
-        return monday - timedelta(days=7), monday
-    return monday, now
+    until = now.astimezone(IST)
+    if not manual:
+        late = until.hour < 23
+        until = until.replace(hour=23, minute=0, second=0, microsecond=0)
+        if late:
+            until -= timedelta(days=1)
+    monday = until.replace(hour=0, minute=0, second=0, microsecond=0)
+    return monday - timedelta(days=until.weekday()), until
 
 
 def when(value: str) -> datetime:
