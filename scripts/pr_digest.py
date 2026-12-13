@@ -1,4 +1,4 @@
-"""Weekly PR digest. Prints the report; sends it only with --send."""
+"""Daily PR digest of the week. Prints the report; sends it only with --send."""
 
 import json
 import os
@@ -20,16 +20,17 @@ Period = tuple[datetime, datetime]
 
 
 def window(now: datetime, manual: bool = False) -> tuple[datetime, datetime]:
-    """Weeks run Monday to Sunday in IST.
+    """This week, Monday to Sunday in IST, up to now.
 
-    The scheduled run reports the previous week; a manual run reports this week up to now.
+    The scheduled Monday run reports the whole previous week instead, so that PRs closed
+    after Sunday's run are not lost.
     """
     local = now.astimezone(IST)
     monday = local.replace(hour=0, minute=0, second=0, microsecond=0)
     monday -= timedelta(days=local.weekday())
-    if manual:
-        return monday, now
-    return monday - timedelta(days=7), monday
+    if local.weekday() == 0 and not manual:
+        return monday - timedelta(days=7), monday
+    return monday, now
 
 
 def when(value: str) -> datetime:

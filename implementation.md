@@ -173,7 +173,7 @@ Own backend/, the API, auth and storage modules in packages/cohort_platform/, an
 ````markdown
 ---
 name: delivery-agent
-description: CI, staging deployment, releases, weekly PR digest
+description: CI, staging deployment, releases, daily PR digest
 ---
 
 Own deploy/, .github/, scripts/pr_digest.py. Least-privilege tokens; mail credentials only in GitHub Actions secrets.
@@ -534,7 +534,7 @@ env:
 
 This snippet only defines when the workflow runs and the recipient. Add the approved provider's send step and secrets after selecting the organization's mail service.
 
-**As built:** `platform/scripts/pr_digest.py` runs from `pr-digest.yml`. The recipient is the `PR_REPORT_TO` secret, not a value in the workflow file as in the snippet above. It only builds the report until the variable `DIGEST_SEND` is `true`. It is sent weekly, on Mondays at 10:00 AM IST (cron `30 4 * * 1`, not the daily schedule planned above), and covers the previous Monday to Sunday. A manual run covers the current week up to when it starts. Open PRs are listed whatever their age. The email states its time window and is HTML with a plain-text copy: a summary table counting 🟡 open, 🟢 merged and 🔴 closed (without merge) PRs for each repository, then a detail table with status, repository, PR link, title, author, review, CI and age. A merged PR shows its review as "reviewed", with or without a GitHub approval. Actions logs are public, so they show only the PR count. Delivery needs the secrets `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM`; `DIGEST_GH_TOKEN` is optional.
+**As built:** `platform/scripts/pr_digest.py` runs from `pr-digest.yml`. The recipient is the `PR_REPORT_TO` secret, not a value in the workflow file as in the snippet above. It only builds the report until the variable `DIGEST_SEND` is `true`. It is sent daily and covers the week, Monday to Sunday in IST, from Monday 00:00 up to the run. The scheduled Monday email covers the whole previous week; a manual run always covers the current week. Open PRs are listed whatever their age. The email states its time window and is HTML with a plain-text copy: a summary table counting 🟡 open, 🟢 merged and 🔴 closed (without merge) PRs for each repository, then a detail table with status, repository, PR link, title, author, review, CI and age. A merged PR shows its review as "reviewed", with or without a GitHub approval. Actions logs are public, so they show only the PR count. Delivery needs the secrets `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM`; `DIGEST_GH_TOKEN` is optional.
 
 ## Security updates and important boundary
 

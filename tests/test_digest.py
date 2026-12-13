@@ -26,11 +26,14 @@ def ist(month, day, hour=0, minute=0, year=2026):
     return datetime(year, month, day, hour, minute, tzinfo=IST)
 
 
-def test_scheduled_run_covers_the_previous_week():
-    last_week = (ist(12, 29, year=2025), ist(1, 5))
-    assert window(ist(1, 5, 10)) == last_week
-    # A run that GitHub starts a day late still reports the same week.
-    assert window(ist(1, 6, 10)) == last_week
+def test_scheduled_run_covers_the_week_from_monday():
+    assert window(NOW) == (ist(12, 29, year=2025), NOW)
+    sunday = ist(1, 4, 10)
+    assert window(sunday) == (ist(12, 29, year=2025), sunday)
+
+
+def test_scheduled_monday_run_covers_the_whole_previous_week():
+    assert window(ist(1, 5, 10)) == (ist(12, 29, year=2025), ist(1, 5))
 
 
 def test_manual_run_covers_this_week_even_on_monday():
@@ -39,7 +42,7 @@ def test_manual_run_covers_this_week_even_on_monday():
 
 
 def test_select_open_and_recently_closed_only():
-    since, until = window(NOW, manual=True)
+    since, until = window(NOW)
     prs = [
         pr(1, "open"),
         pr(2, "closed", closed_at="2026-01-01T10:00:00Z"),
@@ -112,7 +115,7 @@ def test_summary_counts_prs_by_status():
     closed = [item(2, "closed", merged_at="2026-01-01T10:00:00Z"), item(3, "closed", repo="o/s")]
     text = render(opened, closed, NOW, window(NOW))
     assert "Open: 1 | Merged: 1 | Closed: 1 | Total: 3" in text
-    stamp = "Time window: Mon 22 Dec 00:00 to Mon 29 Dec 00:00 IST"
+    stamp = "Time window: Mon 29 Dec 00:00 to Fri 02 Jan 14:30 IST"
     assert stamp in text
     assert stamp in re.sub(r"<[^>]+>", "", render_html(opened, closed, NOW, window(NOW)))
     page = render_html(opened, closed, NOW, window(NOW))
@@ -170,6 +173,6 @@ def test_merged_prs_show_as_reviewed(monkeypatch):
     monkeypatch.setattr(
         pr_digest, "get", lambda path: [] if "reviews" in path else {"check_runs": []}
     )
-    opened, closed, _ = pr_digest.collect(["o/r"], NOW, manual=True)
+    opened, closed, _ = pr_digest.collect(["o/r"], NOW)
     assert opened[0]["review"] == "pending"
     assert closed[0]["review"] == "reviewed"
