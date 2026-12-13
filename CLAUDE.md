@@ -26,10 +26,10 @@ No migrations yet (tables are created at startup): add Alembic before changing t
   were not reviewed. Keep both checks. Verdicts are advice.
 - Free-tier limits are tight: keep the prompt and this file short.
 
-## Daily PR digest
+## Weekly PR digest
 `scripts/pr_digest.py` covers all four repos. The recipient is the `PR_REPORT_TO` secret. It
 sends only when the `DIGEST_SEND` variable is `true`. Never print report contents in Actions logs.
-Reports cover the week, Monday to Sunday IST, up to the run; the scheduled Monday run covers the previous week.
+Sent Mondays for the previous Monday to Sunday (IST); a manual run covers this week up to now.
 
 ## Checks
     uv sync --all-packages

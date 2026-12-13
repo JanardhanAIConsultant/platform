@@ -1,7 +1,7 @@
 name: PR digest
 on:
   schedule:
-    - cron: "30 4 * * *" # 10:00 AM IST; Actions schedules are UTC
+    - cron: "30 4 * * 1" # Mondays 10:00 AM IST; Actions schedules are UTC
   workflow_dispatch:
 permissions:
   contents: read
