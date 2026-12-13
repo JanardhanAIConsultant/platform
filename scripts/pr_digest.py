@@ -176,7 +176,10 @@ def collect(repos: list[str], now: datetime, manual: bool = False) -> tuple[list
         new_open, new_closed = select(recent_prs(repo, since), since, until)
         for p in new_open + new_closed:
             p["repo"] = repo
-            p["review"] = review_status(get(f"/repos/{repo}/pulls/{p['number']}/reviews"))
+            if p["merged_at"]:  # merging is taken as the review
+                p["review"] = "reviewed"
+            else:
+                p["review"] = review_status(get(f"/repos/{repo}/pulls/{p['number']}/reviews"))
             checks = get(f"/repos/{repo}/commits/{p['head']['sha']}/check-runs?per_page=100")
             p["ci"] = ci_status(checks["check_runs"])
         opened += new_open

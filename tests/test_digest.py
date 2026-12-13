@@ -3,6 +3,7 @@ import smtplib
 import ssl
 from datetime import UTC, datetime
 
+import pr_digest
 from pr_digest import for_log, render, render_html, select, send, window
 
 NOW = datetime(2026, 1, 2, 9, 0, tzinfo=UTC)
@@ -156,3 +157,15 @@ def test_email_carries_text_and_html(monkeypatch):
     send("plain", env | {"SMTP_PASSWORD": "p"}, "<p>rich</p>")
     types = [part.get_content_type() for part in sent[0].iter_parts()]
     assert types == ["text/plain", "text/html"]
+
+
+def test_merged_prs_show_as_reviewed(monkeypatch):
+    merged = pr(2, "closed", closed_at="2026-01-01T10:00:00Z", merged_at="2026-01-01T10:00:00Z")
+    prs = [pr(1, "open") | {"head": {"sha": "a"}}, merged | {"head": {"sha": "b"}}]
+    monkeypatch.setattr(pr_digest, "recent_prs", lambda repo, since: prs)
+    monkeypatch.setattr(
+        pr_digest, "get", lambda path: [] if "reviews" in path else {"check_runs": []}
+    )
+    opened, closed, _ = pr_digest.collect(["o/r"], NOW)
+    assert opened[0]["review"] == "pending"
+    assert closed[0]["review"] == "reviewed"
