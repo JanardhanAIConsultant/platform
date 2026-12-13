@@ -9,7 +9,8 @@
   `backend/` is only the platform team's staging deployment.
 - `frontend/src/lib` is the shared UI, released as the `@cohort/ui` package.
 - Public API is what `cohort_platform/__init__.py` exports; breaking it needs a major version.
-- Client repos consume releases and cannot write to this repository.
+- Each client repo holds a read-only copy of the library and UI source in `platform/`, made by
+  `scripts/sync_platform.py` from a release tag. Their CI runs that script from this repo's `main`.
 - One owner per path when using .claude/agents; run security-reviewer before opening a PR.
 
 ## Releases

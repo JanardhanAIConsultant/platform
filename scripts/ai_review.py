@@ -85,6 +85,17 @@ def enforce_verdict(review: str) -> str:
     return review
 
 
+def without_platform_copy(repo: str, files: list[dict]) -> tuple[list[dict], str]:
+    """Client repos hold a copy of the platform that CI verifies; do not spend budget on it."""
+    kept = [f for f in files if not f["filename"].startswith("platform/")]
+    if repo.endswith("/platform") or len(kept) == len(files):
+        return files, ""
+    return (
+        kept,
+        "\n\nThe copy in platform/ was not reviewed here; CI checks it against the release.",
+    )
+
+
 def comment_body(review: str, skipped: list[str], model: str, cut_off: bool = False) -> str:
     review = enforce_verdict(review)
     if skipped or cut_off:  # enforced here so the model cannot approve what it did not see
@@ -124,6 +135,7 @@ def main() -> None:
         files += batch
         if len(batch) < 100:
             break
+    files, note = without_platform_copy(repo, files)
     rules = ""
     if os.path.exists("CLAUDE.md"):
         with open("CLAUDE.md", encoding="utf-8") as handle:
@@ -150,7 +162,7 @@ def main() -> None:
     cut_off = reply.get("finish_reason") == "length"
     if cut_off:
         review += "\n\n*Cut off at the output limit.*"
-    comment = {"body": comment_body(review, skipped, model, cut_off)}
+    comment = {"body": comment_body(review, skipped, model, cut_off) + note}
     call(f"{GITHUB}/repos/{repo}/issues/{number}/comments", github, comment)
     print("Review posted.")
 

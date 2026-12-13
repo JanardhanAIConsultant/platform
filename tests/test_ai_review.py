@@ -121,3 +121,11 @@ def test_empty_findings_leave_verdict_alone(empty):
 def test_every_comment_is_titled():
     assert TITLE.startswith("# 🤖 AI Reviewer Summary")
     assert comment_body("review", [], "m").startswith(TITLE)
+
+
+def test_copied_platform_source_is_left_to_the_ci_check():
+    files = [changed("platform/python/src/a.py"), changed("app/main.py")]
+    kept, note = ai_review.without_platform_copy("o/client1", files)
+    assert [f["filename"] for f in kept] == ["app/main.py"]
+    assert "platform/" in note
+    assert ai_review.without_platform_copy("o/platform", files) == (files, "")
