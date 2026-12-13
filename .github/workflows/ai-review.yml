@@ -1,4 +1,4 @@
-# Suggestions only; never approves or merges. Skips until ANTHROPIC_API_KEY is set.
+# Suggestions only; never approves or merges. Skips until GROQ_API_KEY is set.
 name: AI review
 on:
   pull_request:
@@ -10,19 +10,31 @@ jobs:
   review:
     runs-on: ubuntu-latest
     env:
-      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      HAS_KEY: ${{ secrets.GROQ_API_KEY != '' }}
     steps:
+      # The reviewer always comes from platform main, never from the PR being reviewed.
       - uses: actions/checkout@v4
         if: env.HAS_KEY == 'true'
-      - uses: anthropics/claude-code-action@v1
+        with:
+          repository: JanardhanAIConsultant/platform
+          ref: main
+          path: reviewer
+      - uses: actions/checkout@v4
         if: env.HAS_KEY == 'true'
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          github_token: ${{ github.token }}
-          prompt: |
-            Review pull request ${{ github.event.pull_request.number }} of ${{ github.repository }}.
-            Report only actionable issues: likely bugs, security risks, missing tests,
-            dependency risks, and violations of CLAUDE.md or README conventions.
-            Post one summary comment with `gh pr comment`. Do not approve or merge.
-          claude_args: >-
-            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - uses: actions/setup-python@v5
+        if: env.HAS_KEY == 'true'
+        with: { python-version: "3.12" }
+      - run: python ../reviewer/scripts/ai_review.py
+        if: env.HAS_KEY == 'true'
+        working-directory: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+          GROQ_MAX_CHARS: ${{ vars.GROQ_MAX_CHARS }}
+          GROQ_MAX_TOKENS: ${{ vars.GROQ_MAX_TOKENS }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
