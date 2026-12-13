@@ -4,15 +4,17 @@
 - Repos `platform`, `client1`, `client2`, `client3` are under `JanardhanAIConsultant` and are
   public. Never commit credentials, tokens or personal email addresses.
 - `main` is protected: branch, open a pull request, and leave merging to a person.
-- `packages/cohort_platform` is the client-installable library: runtime modules only, never
-  deployment assets. `backend/` (cohort_api) is the deployable app and is never published.
+- `packages/cohort_platform` holds the platform logic (API, auth, workflow, storage). Clients
+  install it and run it in their own apps. Runtime modules only, never deployment assets.
+  `backend/` is only the platform team's staging deployment.
+- `frontend/src/lib` is the shared UI, released as the `@cohort/ui` package.
 - Public API is what `cohort_platform/__init__.py` exports; breaking it needs a major version.
 - Client repos consume releases and cannot write to this repository.
 - One owner per path when using .claude/agents; run security-reviewer before opening a PR.
 
 ## Releases
-Bump the version in `packages/cohort_platform/pyproject.toml`, merge, then tag `vX.Y.Z`. The
-release workflow attaches the wheel. Each client pins the version and wheel URL, then `uv lock`.
+Bump the version in the library's `pyproject.toml` and in `frontend/package.json`, merge, then
+tag `vX.Y.Z`. The release attaches the wheel and UI package. Clients pin both release URLs.
 No migrations yet (tables are created at startup): add Alembic before changing the schema.
 
 ## AI PR reviewer
