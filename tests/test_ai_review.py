@@ -75,7 +75,7 @@ def test_main_sends_temperature_zero_and_posts_comment(monkeypatch, tmp_path):
 def test_incomplete_review_cannot_stand_as_merge():
     for kwargs in ({"skipped": ["uv.lock"]}, {"skipped": [], "cut_off": True}):
         body = comment_body("## Verdict\n**Ready To MERGE**", model="m", **kwargs)
-        assert body.startswith("> **NEEDS REVIEW**")
+        assert body.startswith("> 🟡 **NEEDS REVIEW**")
     assert comment_body("## Verdict\n**Ready To MERGE**", [], "m").startswith("## Verdict")
     blocked = comment_body("## Verdict\n**DO NOT MERGE**", ["uv.lock"], "m")
     assert "does not lift a DO NOT MERGE" in blocked
@@ -84,3 +84,8 @@ def test_incomplete_review_cannot_stand_as_merge():
 def test_model_is_told_which_files_it_did_not_see():
     prompt, _ = build_prompt("T", "B", "", [changed("uv.lock")], 1000)
     assert "Not shown to you: uv.lock" in prompt
+
+
+def test_each_verdict_has_a_colour():
+    for label in ("🔴 **DO NOT MERGE**", "🟡 **NEEDS REVIEW**", "🟢 **Ready To MERGE**"):
+        assert label in INSTRUCTIONS
