@@ -18,6 +18,12 @@ Canonical shared source for client1, client2 and client3.
 Staging with Postgres: `docker compose -f deploy/compose.yaml up --build`.
 Without `COHORT_OPENAI_API_KEY` the workflow echoes its input.
 
+## Client copies
+Each client keeps this source, read-only, in its `platform/` folder. To update one:
+
+    git clone --branch vX.Y.Z https://github.com/JanardhanAIConsultant/platform release
+    python scripts/sync_platform.py release ../client1
+
 ## Release
 Bump the version in `packages/cohort_platform/pyproject.toml` and `frontend/package.json`,
 merge, then tag `vX.Y.Z`.
