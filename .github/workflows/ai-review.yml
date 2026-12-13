@@ -1,0 +1,28 @@
+# Suggestions only; never approves or merges. Skips until ANTHROPIC_API_KEY is set.
+name: AI review
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+      - uses: anthropics/claude-code-action@v1
+        if: env.HAS_KEY == 'true'
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          prompt: |
+            Review pull request ${{ github.event.pull_request.number }} of ${{ github.repository }}.
+            Report only actionable issues: likely bugs, security risks, missing tests,
+            dependency risks, and violations of CLAUDE.md or README conventions.
+            Post one summary comment with `gh pr comment`. Do not approve or merge.
+          claude_args: >-
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"

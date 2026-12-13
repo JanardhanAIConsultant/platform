@@ -1,0 +1,19 @@
+# Staging only. Requires POSTGRES_PASSWORD and COHORT_API_TOKENS in the environment.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it}
+      POSTGRES_DB: cohort
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 20
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    environment:
+      COHORT_DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@db/cohort
+      COHORT_API_TOKENS: ${COHORT_API_TOKENS:?JSON object of token to tenant}
+      COHORT_OPENAI_API_KEY: ${COHORT_OPENAI_API_KEY:-}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: { db: { condition: service_healthy } }

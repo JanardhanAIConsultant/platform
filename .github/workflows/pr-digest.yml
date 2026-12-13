@@ -1,0 +1,31 @@
+name: PR digest
+on:
+  schedule:
+    - cron: "30 4 * * *" # 10:00 AM IST; Actions schedules are UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+concurrency:
+  group: pr-digest
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      # Mock mode (prints only) until the repository variable DIGEST_SEND is "true".
+      - run: python scripts/pr_digest.py ${{ vars.DIGEST_SEND == 'true' && '--send' || '' }}
+        env:
+          GH_TOKEN: ${{ secrets.DIGEST_GH_TOKEN || github.token }}
+          PR_REPOS: >-
+            JanardhanAIConsultant/platform JanardhanAIConsultant/client1
+            JanardhanAIConsultant/client2 JanardhanAIConsultant/client3
+          PR_REPORT_TO: ${{ secrets.PR_REPORT_TO }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}

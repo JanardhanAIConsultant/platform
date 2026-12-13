@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cohort-api"
+version = "1.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "cohort-platform",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic-settings>=2",
+  "langgraph>=0.2",
+  "langchain-core>=0.3",
+  "sqlalchemy>=2",
+  "psycopg[binary]>=3.2",
+]
+
+[project.optional-dependencies]
+openai = ["langchain-openai>=0.2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv.sources]
+cohort-platform = { workspace = true }

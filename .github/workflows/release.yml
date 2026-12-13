@@ -1,0 +1,19 @@
+# Tag vX.Y.Z (matching the package version) to attach the wheel to a GitHub release.
+name: Release
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions:
+  contents: write
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --all-packages && uv run pytest -q
+      - run: uv build --package cohort-platform --wheel -o dist && uv run python scripts/check_wheel.py dist/*.whl
+      - run: test -f "dist/cohort_platform-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.whl --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
