@@ -1,6 +1,6 @@
 import ai_review
 import pytest
-from ai_review import INSTRUCTIONS, build_prompt, comment_body
+from ai_review import INSTRUCTIONS, TITLE, build_prompt, comment_body
 
 
 def changed(name, patch="+x"):
@@ -73,14 +73,14 @@ def test_main_sends_temperature_zero_and_posts_comment(monkeypatch, tmp_path):
         monkeypatch.setenv(name, "1")
     ai_review.main()
     assert sent["groq"]["temperature"] == 0.0
-    assert sent["comment"].startswith("review")
+    assert sent["comment"].startswith(TITLE + "review")
 
 
 def test_incomplete_review_cannot_stand_as_merge():
     for kwargs in ({"skipped": ["uv.lock"]}, {"skipped": [], "cut_off": True}):
         body = comment_body("## Verdict\n**Ready To MERGE**", model="m", **kwargs)
-        assert body.startswith("> 🟡 **NEEDS REVIEW**")
-    assert comment_body("## Verdict\n**Ready To MERGE**", [], "m").startswith("## Verdict")
+        assert body.startswith(TITLE + "> 🟡 **NEEDS REVIEW**")
+    assert comment_body("## Verdict\n**Ready To MERGE**", [], "m").startswith(TITLE + "## Verdict")
     blocked = comment_body("## Verdict\n**DO NOT MERGE**", ["uv.lock"], "m")
     assert "does not lift a DO NOT MERGE" in blocked
 
@@ -116,3 +116,8 @@ def test_blocking_findings_force_do_not_merge(verdict, level):
 def test_empty_findings_leave_verdict_alone(empty):
     body = comment_body(review_with("🟢 **Ready To MERGE**", empty, empty), [], "m")
     assert "🟢 **Ready To MERGE**" in body and "DO NOT MERGE" not in body
+
+
+def test_every_comment_is_titled():
+    assert TITLE.startswith("# 🤖 AI Reviewer Summary")
+    assert comment_body("review", [], "m").startswith(TITLE)
