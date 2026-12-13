@@ -115,7 +115,9 @@ def test_summary_counts_prs_by_status():
     closed = [item(2, "closed", merged_at="2026-01-01T10:00:00Z"), item(3, "closed", repo="o/s")]
     text = render(opened, closed, NOW, window(NOW))
     assert "Open: 1 | Merged: 1 | Closed: 1 | Total: 3" in text
-    assert "29 Dec 00:00 to 02 Jan 14:30 IST" in text
+    stamp = "Time window: Mon 29 Dec 00:00 to Fri 02 Jan 14:30 IST"
+    assert stamp in text
+    assert stamp in re.sub(r"<[^>]+>", "", render_html(opened, closed, NOW, window(NOW)))
     page = render_html(opened, closed, NOW, window(NOW))
     cells = page.replace("</td>", "|").replace("</th>", "|")
     cells = re.sub(r"<[^>]+>", "", cells)

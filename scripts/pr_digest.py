@@ -53,7 +53,7 @@ def tally(prs: list[dict]) -> list[int]:
 
 
 def describe(period: Period) -> str:
-    since, until = (t.astimezone(IST).strftime("%d %b %H:%M") for t in period)
+    since, until = (t.astimezone(IST).strftime("%a %d %b %H:%M") for t in period)
     return f"{since} to {until} IST"
 
 
@@ -63,7 +63,7 @@ def age(p: dict, now: datetime) -> str:
 
 def render(opened: list[dict], closed: list[dict], now: datetime, period: Period) -> str:
     """Plain-text report, for mail clients without HTML and for the console."""
-    head = f"Closed PRs from {describe(period)}; open PRs as of now.\n"
+    head = f"Time window: {describe(period)} (closed PRs; open PRs as of now)\n"
     if not opened and not closed:
         return f"No PR activity in this period\n{head}"
     total = tally(opened + closed)
@@ -98,7 +98,7 @@ def render_html(opened: list[dict], closed: list[dict], now: datetime, period: P
     page = [
         '<div style="font-family:Segoe UI,Arial,sans-serif;color:#1f2328">',
         "<h2>📬 Cohort PR digest</h2>",
-        f"<p>Closed PRs from {describe(period)}; open PRs as of now.</p>",
+        f"<p>🕒 <b>Time window:</b> {describe(period)} (closed PRs; open PRs as of now)</p>",
     ]
     prs = sorted(opened + closed, key=lambda p: (p["state"] != "open", p["repo"], p["number"]))
     if not prs:
