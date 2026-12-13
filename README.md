@@ -2,9 +2,13 @@
 
 Canonical shared source for client1, client2 and client3.
 
-## Library
-`from cohort_platform import Client, RunResult`
-`Client(base_url, token).run(text) -> RunResult`
+## What clients get
+- **Python package `cohort-platform`:** the API, authentication, workflow and storage. Each client
+  runs it in its own app, with its own database and keys.
+- **UI package `@cohort/ui`:** the React screen, shown with the client's title and content.
+
+    from cohort_platform import Settings, create_app
+    app = create_app(Settings(), respond=my_step, routers=[my_router])
 
 ## Run locally
     uv sync --all-packages
@@ -15,7 +19,8 @@ Staging with Postgres: `docker compose -f deploy/compose.yaml up --build`.
 Without `COHORT_OPENAI_API_KEY` the workflow echoes its input.
 
 ## Release
-Bump the version in `packages/cohort_platform/pyproject.toml`, merge, then tag `vX.Y.Z`.
+Bump the version in `packages/cohort_platform/pyproject.toml` and `frontend/package.json`,
+merge, then tag `vX.Y.Z`.
 
 ## Secrets and variables
 | Name | Kind | Used by |

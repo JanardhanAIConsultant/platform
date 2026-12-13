@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm ci && npm run build
+      - run: npm ci && npm run build && npm pack
         working-directory: frontend
   image:
     runs-on: ubuntu-latest
